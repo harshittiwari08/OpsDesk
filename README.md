@@ -1,4 +1,4 @@
-# Newtonite Ops Tracker
+# OpsDesk
 
 An internal operations work tracker (incidents, customer issues, payment investigations, compliance requests, internal tasks) for multiple teams. The focus is correctness: concurrency safety, server-side authorization, an audit trail, and a workflow that cannot be bypassed from the client.
 

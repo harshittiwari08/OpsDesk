@@ -676,6 +676,6 @@ const PORT = process.env.PORT || 4000;
 if (require.main === module) {
     startBackgroundWorker();
     app.listen(PORT, () => {
-        console.log(`Newtonite Operations API running on http://localhost:${PORT}`);
+        console.log(`OpsDesk API running on http://localhost:${PORT}`);
     });
 }

@@ -117,7 +117,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <h1>Newtonite Ops Tracker</h1>
+        <h1>OpsDesk</h1>
         <div className="row">
           <label className="inline">
             Acting as
