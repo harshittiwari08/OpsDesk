@@ -184,7 +184,7 @@ export default function ItemDetail({ user, users, itemId, onClose, onChanged }: 
     if (r.ok) setEditing(false)
   }
 
-  /** Deliberately send an out-of-date version so evaluators can see optimistic locking reject it. */
+  /** Deliberately send an out-of-date version to demonstrate optimistic locking rejecting it. */
   async function simulateStale() {
     if (item!.version === 1) {
       // Make the item newer first with a no-op edit, so version 1 becomes stale.

@@ -22,7 +22,7 @@ async function main() {
     console.log('👥 Creating Users & Role Memberships...');
     const alice = await prisma.user.create({
         data: {
-            email: 'alice.lead@newtonite.com',
+            email: 'alice.lead@example.com',
             name: 'Alice Sharma (Eng Lead)',
             password: 'password123',
             memberships: {
@@ -36,7 +36,7 @@ async function main() {
 
     const bob = await prisma.user.create({
         data: {
-            email: 'bob.member@newtonite.com',
+            email: 'bob.member@example.com',
             name: 'Bob Verma (Eng Member)',
             password: 'password123',
             memberships: {
@@ -47,7 +47,7 @@ async function main() {
 
     const charlie = await prisma.user.create({
         data: {
-            email: 'charlie.member@newtonite.com',
+            email: 'charlie.member@example.com',
             name: 'Charlie Nair (Eng Member)',
             password: 'password123',
             memberships: {
@@ -58,7 +58,7 @@ async function main() {
 
     const diana = await prisma.user.create({
         data: {
-            email: 'diana.lead@newtonite.com',
+            email: 'diana.lead@example.com',
             name: 'Diana Patel (Payments Lead)',
             password: 'password123',
             memberships: {
@@ -69,7 +69,7 @@ async function main() {
 
     const evan = await prisma.user.create({
         data: {
-            email: 'evan.member@newtonite.com',
+            email: 'evan.member@example.com',
             name: 'Evan Gupta (Compliance Member)',
             password: 'password123',
             memberships: {
@@ -80,7 +80,7 @@ async function main() {
 
     const admin = await prisma.user.create({
         data: {
-            email: 'admin@newtonite.com',
+            email: 'admin@example.com',
             name: 'Vikram Singh (Global Admin)',
             password: 'password123',
             memberships: {

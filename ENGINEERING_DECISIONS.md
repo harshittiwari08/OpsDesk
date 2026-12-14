@@ -51,7 +51,7 @@ Five decisions that shaped the system, with the alternatives I weighed and what 
 2. State machine in the API, checked in the route handler.
 3. A generic workflow engine or database triggers.
 
-**Decision.** Option 2: a table of allowed transitions plus three explicit rules (HIGH/CRITICAL items and incidents must pass through `AWAITING_APPROVAL` unless a LEAD/ADMIN acts; leaving `AWAITING_APPROVAL` for `RESOLVED` needs LEAD/ADMIN in that team; `AWAITING_APPROVAL` and `RESOLVED` need a note of at least 5 characters). Each failure returns a distinct status (`400` invalid/missing data, `403` role) and message. The UI deliberately lists every status so evaluators can see the rejection.
+**Decision.** Option 2: a table of allowed transitions plus three explicit rules (HIGH/CRITICAL items and incidents must pass through `AWAITING_APPROVAL` unless a LEAD/ADMIN acts; leaving `AWAITING_APPROVAL` for `RESOLVED` needs LEAD/ADMIN in that team; `AWAITING_APPROVAL` and `RESOLVED` need a note of at least 5 characters). Each failure returns a distinct status (`400` invalid/missing data, `403` role) and message. The UI deliberately lists every status so the server-side rejection is visible.
 
 **Trade-offs.** Rules are readable and unit-testable in one place, but they are code, not configuration; changing a workflow means a deploy. A workflow engine would be overkill for five states. Role checks use the caller's role in the item's own team, which is what makes cross-team access safe.
 
@@ -73,4 +73,4 @@ Five decisions that shaped the system, with the alternatives I weighed and what 
 - **Optimistic UI** is used only for claim and transitions, where the outcome is easy to predict. The UI shows the expected result immediately and drops it, with the server's reason, if the server rejects the request. Edits stay pessimistic because a rejected multi-field edit is harder to undo cleanly.
 
 - **Pagination and search** are server-side with composite indexes matching the main filters. Offset pagination and `ILIKE` search are acceptable for about a thousand items per user and are called out as limits in the README.
-- **Authentication** is a header-based demo so evaluators can switch roles instantly; authorization is the part built to production standard.
+- **Authentication** is a header-based demo so anyone trying the app can switch roles instantly; authorization is the part built to production standard.

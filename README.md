@@ -1,10 +1,51 @@
 # OpsDesk
 
+[![CI](https://github.com/harshittiwari08/OpsDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/harshittiwari08/OpsDesk/actions/workflows/ci.yml)
+
 An internal operations work tracker (incidents, customer issues, payment investigations, compliance requests, internal tasks) for multiple teams. The focus is correctness: concurrency safety, server-side authorization, an audit trail, and a workflow that cannot be bypassed from the client.
+
+**Live demo:** [opsdesktracker.netlify.app](https://opsdesktracker.netlify.app) (API hosted on Render's free tier, so the first request after a while can take ~30-60 s to wake up).
 
 - **Backend:** Node.js, TypeScript, Express 4, Prisma 6, PostgreSQL
 - **Frontend:** React 19 + TypeScript (Vite)
-- **Tests:** Vitest + Supertest integration tests against a real Postgres
+- **Tests:** Vitest + Supertest integration tests against a real Postgres, run on every push by GitHub Actions
+- **Built with:** AI-assisted development using Claude / Claude Code, with every change reviewed and tested by me (see [How I used AI](#how-i-used-ai-to-build-this))
+
+## Highlights
+
+| Problem | How OpsDesk handles it |
+|---|---|
+| Two people claim the same item at once | One atomic `UPDATE ... WHERE assigneeId IS NULL`; exactly one wins, the other gets `409` |
+| Someone saves over a newer edit | Optimistic locking with an integer `version`; stale writes get `409` plus the current item |
+| Double clicks and network retries | `Idempotency-Key` header; a replay returns the original response, never a duplicate |
+| Bypassing the workflow from the client | State machine and approval gates enforced only on the server |
+| "Who changed this?" | Append-only audit trail (before/after JSON) written in the same transaction as the change |
+| Background work that must not be lost | Outbox-style `Job` rows, a leased worker with exponential backoff, idempotent handlers |
+| Cross-team data leaks | Role resolved per team on every request (VIEWER < MEMBER < LEAD < ADMIN) |
+
+## How I used AI to build this
+
+I built OpsDesk with Claude and Claude Code as a pair programmer. The AI sped up the routine parts; I stayed responsible for design, correctness and review.
+
+**What the AI helped with**
+- Scaffolding Express routes, Prisma models and React components
+- Drafting integration tests, seed data, Docker files and documentation
+- Explaining errors and suggesting fixes while debugging
+
+**What I decided and checked myself**
+- The concurrency design: atomic claim, version checks, idempotency keys and leased jobs. The alternatives I weighed are in [ENGINEERING_DECISIONS.md](ENGINEERING_DECISIONS.md).
+- The role model and workflow rules, enforced on the server, never in the UI.
+
+**How I review AI-generated code.** AI assistants often produce code that looks right but fails under real use. I check every change for:
+
+| Common AI mistake | What I check, and where this repo guards against it |
+|---|---|
+| Check-then-act races (read the row, then update it) | Is the rule inside one atomic statement? The claim uses `updateMany` with `assigneeId: null` in the filter |
+| Authorization only in the UI, or an authenticated user reading any ID (IDOR) | Is the caller's role checked server-side, in *this item's* team? See `auth.ts` and every route |
+| Side effects outside the transaction | Is the audit row or job written in the same `prisma.$transaction`? |
+| Retries that duplicate work | Is the operation idempotent? Idempotency keys for create; `Notification.jobId` is unique in the worker |
+| Happy-path-only logic | Are the 400/403/409 paths tested? `backend/tests/api.test.ts` covers rejections as well as successes |
+| Tests that only check mocks | Integration tests run against a real Postgres, locally and in CI |
 
 ## Setup
 
@@ -55,14 +96,14 @@ All passwords are `password123`. The UI has an "Acting as" switcher, so no login
 
 | User | Email | Roles |
 |---|---|---|
-| Alice Sharma | alice.lead@newtonite.com | Engineering LEAD, Payments VIEWER |
-| Bob Verma | bob.member@newtonite.com | Engineering MEMBER |
-| Charlie Nair | charlie.member@newtonite.com | Engineering MEMBER |
-| Diana Patel | diana.lead@newtonite.com | Payments LEAD |
-| Evan Gupta | evan.member@newtonite.com | Compliance MEMBER |
-| Admin | admin@newtonite.com | ADMIN on all teams |
+| Alice Sharma | alice.lead@example.com | Engineering LEAD, Payments VIEWER |
+| Bob Verma | bob.member@example.com | Engineering MEMBER |
+| Charlie Nair | charlie.member@example.com | Engineering MEMBER |
+| Diana Patel | diana.lead@example.com | Payments LEAD |
+| Evan Gupta | evan.member@example.com | Compliance MEMBER |
+| Admin | admin@example.com | ADMIN on all teams |
 
-## What to try (2-minute evaluator tour)
+## What to try (2-minute tour)
 
 1. **Simultaneous claim.** Open an unassigned item, press *Simulate simultaneous claim*. Two requests from two users fire at once; one gets `200`, the other `409`.
 2. **Stale edit.** Press *Simulate stale edit*. A write using an old `version` is rejected with `409` and a banner shows the server's current state with a *Reload latest* button. For a real two-user test, open two tabs as different users, load the same item, save in both.
@@ -164,20 +205,20 @@ The detail view returns only the newest 20 activities/comments plus totals; olde
 ## If the app grew significantly / next week
 
 1. Real auth (sessions/JWT, hashed passwords) and team-scoped `/api/jobs`.
-2. Replace polling with SSE/WebSocket pushes for item changes; add optimistic UI with rollback on `409`.
+2. Replace polling with SSE/WebSocket pushes for item changes; extend optimistic UI (with rollback on `409`) to edits and comments.
 3. Keyset pagination and `pg_trgm`/full-text search for the item list; partition or archive old `ActivityEvent` rows.
 4. Dedicated queue/worker process (`SKIP LOCKED` or a broker), idempotent handlers, dead-letter view.
 5. Idempotency-key expiry, global error middleware, structured logging and metrics.
 
 ## Known limitations
 
-- **Authentication is a demo.** Identity is the `x-user-id` header and passwords are stored in plain text. This is intentional for evaluator convenience and must be replaced by sessions/JWT and password hashing in production. Authorization checks themselves are real and server-side.
+- **Authentication is a demo.** Identity is the `x-user-id` header and passwords are stored in plain text. This is intentional so the demo is easy to try and must be replaced by sessions/JWT and password hashing in production. Authorization checks themselves are real and server-side.
 - **`/api/jobs` is not team-scoped**; any signed-in user can see job payloads (which include emails).
 - **Job worker runs in the API process** and polls with `setInterval`. Jobs are leased with a compare-and-swap on `runAt` (30s lease), so overlapping workers do not process a job twice at once, but delivery is still **at-least-once** (a crash mid-job means it runs again after the lease expires). Jobs here only log; there is no real notification delivery, and a dedicated queue / `SKIP LOCKED` would be the next step at scale.
 - **Idempotency keys never expire** and the stored response is the one from first creation (it is not refreshed if the item later changes).
 - **Search uses `ILIKE '%q%'`**, which does not use the indexes; at much larger scale it should move to `pg_trgm` or full-text search.
 - **List pagination is offset-based**, so deep pages get slower and can shift if items change while browsing.
-- **Stale views** are detected by an 8-second poll of the open item (banner, no overwrite of in-progress edits), not by push (SSE/WebSocket). The UI is pessimistic: it waits for the server's decision rather than updating optimistically.
+- **Stale views** are detected by an 8-second poll of the open item (banner, no overwrite of in-progress edits), not by push (SSE/WebSocket).
 - Async Express 4 handlers have no global error middleware; an unexpected database error can leave a request hanging instead of returning `500`.
 - The frontend has no automated tests, and the claim route checks the item before its transaction (the atomic `WHERE assigneeId IS NULL` is what guarantees correctness).
 - **No login screen.** The UI uses an "Acting as" user switcher (the `POST /api/login` endpoint exists but the UI does not call it).

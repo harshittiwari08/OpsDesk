@@ -1,32 +1,20 @@
-# React + TypeScript + Vite
+# OpsDesk frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript single-page app (Vite) for the OpsDesk API. See the [root README](../README.md) for the full project, setup and design notes.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # http://localhost:5173, talks to http://localhost:4000/api
+npm run lint     # oxlint
+npm run build    # type-check and production build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Set `VITE_API_URL` to point at a different API (the live demo uses the Render-hosted backend).
+
+| File | What it does |
+|---|---|
+| `src/App.tsx` | Layout, "Acting as" user switcher, filters, paginated item list, stats |
+| `src/ItemDetail.tsx` | Item view, edits with version checks, conflict banner, optimistic claim/transition with rollback, concurrency demo buttons |
+| `src/CreateModal.tsx` | Create form that sends an `Idempotency-Key`, plus a "submit twice" demo |
+| `src/JobsDrawer.tsx` | Background job queue view |
+| `src/api.ts` | Fetch wrapper that adds the `x-user-id` header and surfaces API errors |
